@@ -1,7 +1,362 @@
 
 /* =========================================
+   MIS FINANZAS PERSONALES
+   Diseño completo - Versión 0.8.0
+   ========================================= */
+
+:root {
+    --primary: #123b35;
+    --secondary: #16856b;
+    --background: #f1f5f9;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --income: #16a34a;
+    --expense: #dc2626;
+    --warning: #d97706;
+    --blue: #2563eb;
+    --radius: 16px;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.5;
+}
+
+h1, h2, h3, p {
+    margin-top: 0;
+}
+
+button, input, select, textarea {
+    font: inherit;
+}
+
+/* INICIO DE SESION */
+
+.login-screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(
+        145deg,
+        #0b2925,
+        #123b35,
+        #16856b
+    );
+}
+
+.login-card {
+    width: 100%;
+    max-width: 430px;
+    padding: 36px;
+    background: var(--surface);
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.logo {
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    border-radius: 22px;
+    background: #e6f5ef;
+    font-size: 38px;
+}
+
+.login-card h1 {
+    font-size: 26px;
+    text-align: center;
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+
+.login-card > p {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--text);
+    margin-bottom: 18px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--secondary);
+    outline-offset: 2px;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    background: var(--secondary);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover:not(:disabled) {
+    background: var(--primary);
+}
+
+button:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+#login-button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+#login-message {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    margin: 16px 0;
+}
+
+.login-card footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+    margin-top: 24px;
+}
+
+/* ENCABEZADO PRINCIPAL */
+
+.header {
+    background: var(--primary);
+    color: white;
+    padding: 20px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 23px;
+}
+
+#logout-button {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* MENU DE NAVEGACION */
+
+.navigation {
+    display: flex;
+    gap: 8px;
+    padding: 14px 24px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.navigation button {
+    background: transparent;
+    color: var(--muted);
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.navigation button:hover,
+.navigation button.active {
+    background: #e6f5ef;
+    color: var(--primary);
+}
+
+/* CONTENIDO PRINCIPAL */
+
+#main-content {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px;
+}
+
+.page h2 {
+    font-size: 23px;
+    color: var(--primary);
+    margin-bottom: 20px;
+}
+
+.period-selector {
+    max-width: 250px;
+    margin-bottom: 10px;
+}
+
+/* TARJETAS FINANCIERAS */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--secondary);
+}
+
+.card h3 {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+.card p {
+    font-size: clamp(21px, 2.1vw, 30px);
+    font-weight: 700;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.card.balance {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.card.balance h3 {
+    color: #c4e4dc;
+}
+
+.card.income {
+    border-top-color: var(--income);
+}
+
+.card.income p {
+    color: var(--income);
+}
+
+.card.projected,
+.card.forecast {
+    border-top-color: var(--blue);
+}
+
+.card.projected p,
+.card.forecast p {
+    color: var(--blue);
+}
+
+.card.expense,
+.card.debt {
+    border-top-color: var(--expense);
+}
+
+.card.expense p,
+.card.debt p {
+    color: var(--expense);
+}
+
+.card.pending {
+    border-top-color: var(--warning);
+}
+
+.card.pending p {
+    color: var(--warning);
+}
+
+.card.savings {
+    border-top-color: var(--income);
+}
+
+.card.savings p {
+    color: var(--income);
+}
+
+/* PANELES Y TABLAS */
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+}
+
+.panel h2 {
+    font-size: 19px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.app-footer {
+    padding: 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* =========================================
    MODULO DE MOVIMIENTOS
-   Actualizacion - Version 0.8.0
    ========================================= */
 
 .module-toolbar {
@@ -154,17 +509,82 @@
     border-radius: 12px;
 }
 
-/* ADAPTACION A TABLETS */
+/* =========================================
+   ADAPTACION A TABLETS
+   ========================================= */
 
 @media (max-width: 1024px) {
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .filter-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
 }
 
-/* ADAPTACION A CELULARES */
+/* =========================================
+   ADAPTACION A CELULARES
+   ========================================= */
 
 @media (max-width: 600px) {
+
+    .login-screen {
+        padding: 16px;
+    }
+
+    .login-card {
+        padding: 26px 22px;
+    }
+
+    .header {
+        padding: 16px;
+    }
+
+    .header h1 {
+        font-size: 17px;
+    }
+
+    #logout-button {
+        font-size: 12px;
+        padding: 10px;
+    }
+
+    .navigation {
+        padding: 10px;
+    }
+
+    #main-content {
+        padding: 16px;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .card {
+        padding: 14px;
+    }
+
+    .card h3 {
+        font-size: 12px;
+    }
+
+    .card p {
+        font-size: 20px;
+    }
+
+    .panel {
+        padding: 16px;
+    }
+
+    .page h2 {
+        font-size: 20px;
+    }
+
     .form-grid,
     .filter-grid {
         grid-template-columns: 1fr;
@@ -193,6 +613,31 @@
     .form-grid textarea {
         font-size: 16px;
     }
+
 }
 
-/* FIN ACTUALIZACION 0.8.0 */
+/* CELULARES DE PANTALLA PEQUEÑA */
+
+@media (max-width: 350px) {
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+    * {
+        transition: none !important;
+    }
+
+}
+
+/* =========================================
+   FIN DEL ARCHIVO
+   MIS FINANZAS PERSONALES
+   VERSION 0.8.0
+   ========================================= */
