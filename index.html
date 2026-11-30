@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#123b35">
+    <title>Mis Finanzas Personales</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <!-- PANTALLA DE INICIO DE SESIÓN -->
+
+    <section id="login-screen" class="login-screen">
+        <div class="login-card">
+
+            <div class="logo">💰</div>
+
+            <h1>Mis Finanzas Personales</h1>
+            <p>Controla tus finanzas y planifica tu futuro.</p>
+
+            <form id="login-form">
+
+                <label for="email">Correo electrónico</label>
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Ingresa tu correo"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="password">Contraseña</label>
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Ingresa tu contraseña"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button type="submit" id="login-button" disabled>
+                    Iniciar sesión
+                </button>
+
+                <p id="login-message" role="status">
+                    Aplicación en configuración.
+                </p>
+
+            </form>
+
+            <footer>
+                Acceso privado · Versión en desarrollo
+            </footer>
+
+        </div>
+    </section>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+
+    <section id="app-screen" hidden>
+
+        <header class="header">
+            <h1>Mis Finanzas Personales</h1>
+            <button id="logout-button" type="button">
+                Cerrar sesión
+            </button>
+        </header>
+
+        <!-- MENÚ DE NAVEGACIÓN -->
+
+        <nav class="navigation">
+
+            <button data-page="inicio">🏠 Inicio</button>
+            <button data-page="movimientos">💵 Movimientos</button>
+            <button data-page="cuentas">🏦 Cuentas</button>
+            <button data-page="tarjetas">💳 Tarjetas</button>
+            <button data-page="deudas">📋 Deudas</button>
+            <button data-page="calendario">📅 Calendario</button>
+            <button data-page="proyecciones">📈 Proyecciones</button>
+            <button data-page="ahorros">🐷 Ahorros</button>
+            <button data-page="reportes">📊 Reportes</button>
+            <button data-page="configuracion">⚙️ Configuración</button>
+
+        </nav>
+
+        <main id="main-content">
+
+            <!-- PANEL PRINCIPAL -->
+
+            <section id="inicio" class="page">
+
+                <h2>Resumen financiero</h2>
+
+                <div class="period-selector">
+                    <label for="periodo">Periodo</label>
+                    <input type="month" id="periodo">
+                </div>
+
+                <div class="dashboard-grid">
+
+                    <article class="card balance">
+                        <h3>Balance disponible</h3>
+                        <p id="balance-disponible">—</p>
+                    </article>
+
+                    <article class="card income">
+                        <h3>Ingresos confirmados</h3>
+                        <p id="ingresos-confirmados">—</p>
+                    </article>
+
+                    <article class="card projected">
+                        <h3>Ingresos proyectados</h3>
+                        <p id="ingresos-proyectados">—</p>
+                    </article>
+
+                    <article class="card expense">
+                        <h3>Gastos realizados</h3>
+                        <p id="gastos-realizados">—</p>
+                    </article>
+
+                    <article class="card pending">
+                        <h3>Gastos pendientes</h3>
+                        <p id="gastos-pendientes">—</p>
+                    </article>
+
+                    <article class="card debt">
+                        <h3>Deuda total</h3>
+                        <p id="deuda-total">—</p>
+                    </article>
+
+                    <article class="card savings">
+                        <h3>Ahorros acumulados</h3>
+                        <p id="ahorros-totales">—</p>
+                    </article>
+
+                    <article class="card forecast">
+                        <h3>Saldo proyectado</h3>
+                        <p id="saldo-proyectado">—</p>
+                    </article>
+
+                </div>
+
+                <section class="panel">
+                    <h2>Ingresos y gastos</h2>
+                    <div id="grafico-financiero">
+                        Gráfico pendiente de conexión.
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>Próximos vencimientos</h2>
+                    <div id="proximos-vencimientos">
+                        Información pendiente de conexión.
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>Últimos movimientos</h2>
+                    <div id="ultimos-movimientos">
+                        Información pendiente de conexión.
+                    </div>
+                </section>
+
+            </section>
+
+            <!-- MÓDULOS FINANCIEROS -->
+
+            <section id="movimientos" class="page" hidden>
+                <h2>Ingresos y gastos</h2>
+                <div id="lista-movimientos"></div>
+            </section>
+
+            <section id="cuentas" class="page" hidden>
+                <h2>Cuentas financieras</h2>
+                <div id="lista-cuentas"></div>
+            </section>
+
+            <section id="tarjetas" class="page" hidden>
+                <h2>Tarjetas y líneas de crédito</h2>
+                <div id="lista-tarjetas"></div>
+            </section>
+
+            <section id="deudas" class="page" hidden>
+                <h2>Deudas y cuotas</h2>
+                <div id="lista-deudas"></div>
+            </section>
+
+            <section id="calendario" class="page" hidden>
+                <h2>Calendario de vencimientos</h2>
+                <div id="calendario-financiero"></div>
+            </section>
+
+            <section id="proyecciones" class="page" hidden>
+                <h2>Proyecciones financieras</h2>
+                <div id="proyecciones-financieras"></div>
+            </section>
+
+            <section id="ahorros" class="page" hidden>
+                <h2>Ahorros y metas financieras</h2>
+                <div id="metas-ahorro"></div>
+            </section>
+
+            <section id="reportes" class="page" hidden>
+                <h2>Reportes y respaldos</h2>
+                <button id="exportar-excel" disabled>
+                    Exportar a Excel
+                </button>
+                <button id="crear-respaldo" disabled>
+                    Crear respaldo
+                </button>
+            </section>
+
+            <section id="configuracion" class="page" hidden>
+                <h2>Configuración</h2>
+                <p>Moneda: Peso chileno (CLP)</p>
+                <p>Zona horaria: America/Santiago</p>
+                <p>Versión objetivo: 1.0</p>
+            </section>
+
+        </main>
+
+        <footer class="app-footer">
+            Mis Finanzas Personales · Chile
+        </footer>
+
+    </section>
+
+    <script type="module" src="app.js"></script>
+
+</body>
+</html>
