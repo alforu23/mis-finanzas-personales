@@ -1,7 +1,9 @@
 
+// =========================================
 // MIS FINANZAS PERSONALES
-// Version 0.6.0
-// Autenticacion y navegacion
+// Version 0.8.0
+// Autenticacion y movimientos financieros
+// =========================================
 
 import { createClient } from
     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm";
@@ -22,42 +24,226 @@ const supabase = createClient(
     }
 );
 
+// =========================================
+// CONFIGURACION GENERAL
+// =========================================
+
+const $ = (id) => document.getElementById(id);
+
+const formatoCLP = new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 0
+});
+
+let usuarioActual = null;
+let movimientos = [];
+let categorias = [];
+let cuentas = [];
+let operacionEnCurso = false;
+let consultaActual = 0;
+let versionSesion = 0;
+let periodoCargado = null;
+
+function moneda(monto) {
+    return formatoCLP.format(Number(monto));
+}
+
+function fechaChile() {
+    const partes = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Santiago",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const anio = partes.find(p => p.type === "year").value;
+    const mes = partes.find(p => p.type === "month").value;
+    const dia = partes.find(p => p.type === "day").value;
+
+    return `${anio}-${mes}-${dia}`;
+}
+
+function fechaVisible(fecha) {
+    if (!fecha) return "—";
+
+    const [anio, mes, dia] = fecha.split("-");
+
+    return `${dia}/${mes}/${anio}`;
+}
+
+function elemento(etiqueta, texto, clase) {
+    const nodo = document.createElement(etiqueta);
+
+    if (texto !== undefined) {
+        nodo.textContent = texto;
+    }
+
+    if (clase) {
+        nodo.className = clase;
+    }
+
+    return nodo;
+}
+
+// =========================================
 // ELEMENTOS DE LA INTERFAZ
+// =========================================
 
-const loginScreen = document.getElementById("login-screen");
-const appScreen = document.getElementById("app-screen");
-const loginForm = document.getElementById("login-form");
-const loginButton = document.getElementById("login-button");
-const loginMessage = document.getElementById("login-message");
-const logoutButton = document.getElementById("logout-button");
+const loginScreen = $("login-screen");
+const appScreen = $("app-screen");
+const loginForm = $("login-form");
+const loginButton = $("login-button");
+const loginMessage = $("login-message");
+const logoutButton = $("logout-button");
 
-// CONTROL DE PANTALLAS
+const periodo = $("periodo");
+const filtroPeriodo = $("filtro-periodo");
 
-function mostrarAplicacion() {
-    loginScreen.hidden = true;
-    appScreen.hidden = false;
-    loginForm.reset();
-    mostrarPagina("inicio");
+const formMovimiento = $("form-movimiento");
+const panelFormulario = $("panel-formulario-movimiento");
+const nuevoMovimiento = $("nuevo-movimiento");
+const guardarMovimiento = $("guardar-movimiento");
+const cancelarMovimiento = $("cancelar-movimiento");
+
+periodo.value = fechaChile().slice(0, 7);
+filtroPeriodo.value = periodo.value;
+
+// =========================================
+// NAVEGACION
+// =========================================
+
+function mostrarPagina(nombre) {
+    document.querySelectorAll(".page").forEach(pagina => {
+        pagina.hidden = pagina.id !== nombre;
+    });
+
+    document.querySelectorAll("[data-page]").forEach(boton => {
+        boton.classList.toggle(
+            "active",
+            boton.dataset.page === nombre
+        );
+    });
+}
+
+document.querySelectorAll("[data-page]").forEach(boton => {
+    boton.addEventListener("click", () => {
+        mostrarPagina(boton.dataset.page);
+
+        if (
+            boton.dataset.page === "inicio" ||
+            boton.dataset.page === "movimientos"
+        ) {
+            cargarMovimientos();
+        }
+    });
+});
+
+// =========================================
+// CONTROL DE PANTALLAS Y SESION
+// =========================================
+
+function limpiarDatosPrivados() {
+    consultaActual++;
+    movimientos = [];
+    categorias = [];
+    cuentas = [];
+    periodoCargado = null;
+
+    formMovimiento.reset();
+    $("movimiento-id").value = "";
+    panelFormulario.hidden = true;
+
+    $("movimiento-categoria").replaceChildren(
+        new Option("Sin categoría", "")
+    );
+
+    $("movimiento-cuenta").replaceChildren(
+        new Option("Sin cuenta asignada", "")
+    );
+
+    $("lista-movimientos").replaceChildren();
+    $("ultimos-movimientos").replaceChildren();
+    $("proximos-vencimientos").replaceChildren();
+    $("grafico-financiero").replaceChildren();
+
+    $("cantidad-movimientos").textContent = "";
+    $("mensaje-movimiento").textContent = "";
+
+    limpiarIndicadores();
+
+    nuevoMovimiento.disabled = true;
+    guardarMovimiento.disabled = true;
 }
 
 function mostrarLogin() {
     appScreen.hidden = true;
     loginScreen.hidden = false;
     loginButton.disabled = false;
+
     loginMessage.textContent =
         "Ingresa tus credenciales.";
 }
 
-// INICIO DE SESION
+function mostrarAplicacion() {
+    loginScreen.hidden = true;
+    appScreen.hidden = false;
 
-loginForm.addEventListener("submit", async (event) => {
+    loginForm.reset();
+
+    mostrarPagina("inicio");
+}
+
+function aplicarSesion(sesion) {
+    const nuevoUsuario = sesion?.user || null;
+
+    if (!nuevoUsuario) {
+        versionSesion++;
+        usuarioActual = null;
+        limpiarDatosPrivados();
+        mostrarLogin();
+        return;
+    }
+
+    if (usuarioActual?.id === nuevoUsuario.id) {
+        usuarioActual = nuevoUsuario;
+        return;
+    }
+
+    versionSesion++;
+    limpiarDatosPrivados();
+
+    usuarioActual = nuevoUsuario;
+
+    mostrarAplicacion();
+
+    const version = versionSesion;
+
+    setTimeout(async () => {
+        if (version !== versionSesion) return;
+
+        await cargarCatalogos();
+
+        if (version !== versionSesion) return;
+
+        await cargarMovimientos();
+    }, 0);
+}
+
+// =========================================
+// INICIO DE SESION
+// =========================================
+
+loginForm.addEventListener("submit", async event => {
     event.preventDefault();
 
     loginButton.disabled = true;
-    loginMessage.textContent = "Verificando credenciales...";
 
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
+    loginMessage.textContent =
+        "Verificando credenciales...";
+
+    const email = $("email").value.trim();
+    const password = $("password").value;
 
     try {
         const { data, error } =
@@ -68,84 +254,1056 @@ loginForm.addEventListener("submit", async (event) => {
 
         if (error || !data.session) {
             loginMessage.textContent =
-                "No se pudo iniciar sesion. Verifica tus credenciales.";
+                "No se pudo iniciar sesión. Verifica tus credenciales.";
+
             return;
         }
 
-        mostrarAplicacion();
+        aplicarSesion(data.session);
 
     } catch {
         loginMessage.textContent =
-            "Error de conexion. Intenta nuevamente.";
+            "Error de conexión. Intenta nuevamente.";
+
     } finally {
         loginButton.disabled = false;
     }
 });
 
+// =========================================
 // CIERRE DE SESION
+// =========================================
 
 logoutButton.addEventListener("click", async () => {
+    if (operacionEnCurso) return;
+
     logoutButton.disabled = true;
 
     try {
         const { error } = await supabase.auth.signOut();
 
-        if (error) {
-            alert("No se pudo cerrar la sesion.");
-            return;
-        }
+        if (error) throw error;
 
-        mostrarLogin();
+        aplicarSesion(null);
 
     } catch {
-        alert("Error de conexion.");
+        alert("No se pudo cerrar la sesión.");
+
     } finally {
         logoutButton.disabled = false;
     }
 });
 
-// NAVEGACION ENTRE MODULOS
+supabase.auth.onAuthStateChange((evento, sesion) => {
+    aplicarSesion(sesion);
+});
 
-function mostrarPagina(nombre) {
-    document.querySelectorAll(".page").forEach((pagina) => {
-        pagina.hidden = pagina.id !== nombre;
-    });
+// =========================================
+// CATEGORIAS Y CUENTAS
+// =========================================
 
-    document.querySelectorAll("[data-page]").forEach((boton) => {
-        boton.classList.toggle(
-            "active",
-            boton.dataset.page === nombre
+async function cargarCatalogos() {
+    if (!usuarioActual) return;
+
+    const version = versionSesion;
+    const uid = usuarioActual.id;
+
+    try {
+        const resultados = await Promise.all([
+            supabase
+                .from("categorias")
+                .select("id,nombre,tipo,activa")
+                .eq("user_id", uid)
+                .order("nombre"),
+
+            supabase
+                .from("cuentas")
+                .select("id,nombre,activa")
+                .eq("user_id", uid)
+                .order("nombre")
+        ]);
+
+        if (version !== versionSesion) return;
+
+        if (resultados[0].error) {
+            throw resultados[0].error;
+        }
+
+        if (resultados[1].error) {
+            throw resultados[1].error;
+        }
+
+        categorias = resultados[0].data || [];
+        cuentas = resultados[1].data || [];
+
+        actualizarCategorias();
+        actualizarCuentas();
+
+    } catch {
+        if (version !== versionSesion) return;
+
+        categorias = [];
+        cuentas = [];
+
+        actualizarCategorias();
+        actualizarCuentas();
+
+        alert(
+            "No fue posible cargar las cuentas y categorías."
         );
+    }
+}
+
+function actualizarCategorias(seleccion = "") {
+    const selector = $("movimiento-categoria");
+    const tipo = $("movimiento-tipo").value;
+
+    selector.replaceChildren(
+        new Option("Sin categoría", "")
+    );
+
+    categorias
+        .filter(c => c.tipo === tipo)
+        .filter(c => c.activa || c.id === seleccion)
+        .forEach(c => {
+            selector.add(
+                new Option(c.nombre, c.id)
+            );
+        });
+
+    selector.value = seleccion;
+}
+
+function actualizarCuentas(seleccion = "") {
+    const selector = $("movimiento-cuenta");
+
+    selector.replaceChildren(
+        new Option("Sin cuenta asignada", "")
+    );
+
+    cuentas
+        .filter(c => c.activa || c.id === seleccion)
+        .forEach(c => {
+            selector.add(
+                new Option(c.nombre, c.id)
+            );
+        });
+
+    selector.value = seleccion;
+}
+
+$("movimiento-tipo").addEventListener("change", () => {
+    actualizarCategorias();
+});
+
+// =========================================
+// CONSULTA DE MOVIMIENTOS
+// =========================================
+
+function limitesPeriodo(valor) {
+    const [anio, mes] = valor.split("-").map(Number);
+
+    const siguienteAnio = mes === 12
+        ? anio + 1
+        : anio;
+
+    const siguienteMes = mes === 12
+        ? 1
+        : mes + 1;
+
+    return {
+        inicio: `${valor}-01`,
+        fin: `${siguienteAnio}-${String(
+            siguienteMes
+        ).padStart(2, "0")}-01`
+    };
+}
+
+async function cargarMovimientos() {
+    if (!usuarioActual) return;
+
+    const consulta = ++consultaActual;
+    const version = versionSesion;
+    const uid = usuarioActual.id;
+
+    const valor = periodo.value;
+
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(valor)) {
+        return;
+    }
+
+    const { inicio, fin } = limitesPeriodo(valor);
+
+    periodoCargado = null;
+    movimientos = [];
+
+    limpiarIndicadores();
+
+    $("lista-movimientos").textContent =
+        "Cargando movimientos...";
+
+    $("cantidad-movimientos").textContent = "";
+    $("ultimos-movimientos").textContent = "Cargando...";
+    $("proximos-vencimientos").textContent = "Cargando...";
+    $("grafico-financiero").textContent = "Cargando...";
+
+    nuevoMovimiento.disabled = true;
+
+    try {
+        const registros = [];
+        const tamanoPagina = 500;
+
+        for (let desde = 0; ; desde += tamanoPagina) {
+            const { data, error } = await supabase
+                .from("movimientos")
+                .select(
+                    "id,tipo,descripcion,monto,fecha," +
+                    "estado,fecha_vencimiento," +
+                    "observaciones,cuenta_id,categoria_id"
+                )
+                .eq("user_id", uid)
+                .gte("fecha", inicio)
+                .lt("fecha", fin)
+                .order("fecha", { ascending: false })
+                .order("id", { ascending: true })
+                .range(desde, desde + tamanoPagina - 1);
+
+            if (
+                consulta !== consultaActual ||
+                version !== versionSesion
+            ) return;
+
+            if (error) throw error;
+
+            registros.push(...(data || []));
+
+            if (!data || data.length < tamanoPagina) {
+                break;
+            }
+        }
+
+        movimientos = registros;
+        periodoCargado = valor;
+
+        actualizarResumen();
+        renderizarMovimientos();
+        renderizarUltimosMovimientos();
+        renderizarVencimientos();
+        renderizarGrafico();
+
+    } catch {
+        if (
+            consulta !== consultaActual ||
+            version !== versionSesion
+        ) return;
+
+        $("lista-movimientos").textContent =
+            "No se pudieron cargar los movimientos.";
+
+        $("ultimos-movimientos").textContent =
+            "Información no disponible.";
+
+        $("proximos-vencimientos").textContent =
+            "Información no disponible.";
+
+        $("grafico-financiero").textContent =
+            "Información no disponible.";
+
+    } finally {
+        if (
+            consulta === consultaActual &&
+            version === versionSesion
+        ) {
+            nuevoMovimiento.disabled = operacionEnCurso;
+        }
+    }
+}
+
+// =========================================
+// FORMULARIO DE MOVIMIENTOS
+// =========================================
+
+function mostrarMensaje(texto, error = false) {
+    const mensaje = $("mensaje-movimiento");
+
+    mensaje.textContent = texto;
+
+    mensaje.className = error
+        ? "message-error"
+        : "message-success";
+}
+
+function abrirFormulario(movimiento = null) {
+    if (!usuarioActual || operacionEnCurso) return;
+
+    formMovimiento.reset();
+
+    $("movimiento-id").value =
+        movimiento?.id || "";
+
+    $("titulo-formulario-movimiento").textContent =
+        movimiento
+            ? "Editar movimiento"
+            : "Registrar movimiento";
+
+    $("movimiento-tipo").value =
+        movimiento?.tipo || "gasto";
+
+    $("movimiento-estado").value =
+        movimiento?.estado || "proyectado";
+
+    $("movimiento-descripcion").value =
+        movimiento?.descripcion || "";
+
+    $("movimiento-monto").value =
+        movimiento?.monto || "";
+
+    $("movimiento-fecha").value =
+        movimiento?.fecha ||
+        (
+            periodo.value === fechaChile().slice(0, 7)
+                ? fechaChile()
+                : `${periodo.value}-01`
+        );
+
+    $("movimiento-vencimiento").value =
+        movimiento?.fecha_vencimiento || "";
+
+    $("movimiento-observaciones").value =
+        movimiento?.observaciones || "";
+
+    actualizarCategorias(
+        movimiento?.categoria_id || ""
+    );
+
+    actualizarCuentas(
+        movimiento?.cuenta_id || ""
+    );
+
+    mostrarMensaje("");
+
+    panelFormulario.hidden = false;
+    guardarMovimiento.disabled = false;
+
+    panelFormulario.scrollIntoView({
+        block: "start"
     });
 }
 
-document.querySelectorAll("[data-page]").forEach((boton) => {
-    boton.addEventListener("click", () => {
-        mostrarPagina(boton.dataset.page);
-    });
+function cerrarFormulario() {
+    formMovimiento.reset();
+    $("movimiento-id").value = "";
+    panelFormulario.hidden = true;
+    guardarMovimiento.disabled = true;
+    mostrarMensaje("");
+}
+
+nuevoMovimiento.addEventListener("click", () => {
+    abrirFormulario();
 });
 
-// PERIODO FINANCIERO ACTUAL
-
-const periodo = document.getElementById("periodo");
-
-const fecha = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Santiago",
-    year: "numeric",
-    month: "2-digit"
-}).formatToParts(new Date());
-
-const anio = fecha.find(p => p.type === "year").value;
-const mes = fecha.find(p => p.type === "month").value;
-
-periodo.value = `${anio}-${mes}`;
-
-// CONTROL DE SESION
-
-supabase.auth.onAuthStateChange((evento, sesion) => {
-    if (sesion) {
-        mostrarAplicacion();
-    } else {
-        mostrarLogin();
+cancelarMovimiento.addEventListener("click", () => {
+    if (!operacionEnCurso) {
+        cerrarFormulario();
     }
 });
+
+// =========================================
+// CONTROL DE OPERACIONES
+// =========================================
+
+function bloquearOperacion(bloquear) {
+    operacionEnCurso = bloquear;
+
+    guardarMovimiento.disabled =
+        bloquear || panelFormulario.hidden;
+
+    nuevoMovimiento.disabled = bloquear;
+    cancelarMovimiento.disabled = bloquear;
+    logoutButton.disabled = bloquear;
+
+    document.querySelectorAll(
+        ".button-edit, .button-delete"
+    ).forEach(boton => {
+        boton.disabled = bloquear;
+    });
+
+    formMovimiento.querySelectorAll(
+        "input, select, textarea"
+    ).forEach(campo => {
+        campo.disabled = bloquear;
+    });
+}
+
+// =========================================
+// GUARDAR Y EDITAR MOVIMIENTOS
+// =========================================
+
+formMovimiento.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!usuarioActual || operacionEnCurso) return;
+
+    const version = versionSesion;
+    const uid = usuarioActual.id;
+    const id = $("movimiento-id").value;
+
+    const descripcion =
+        $("movimiento-descripcion").value.trim();
+
+    const monto = Number(
+        $("movimiento-monto").value
+    );
+
+    if (
+        !descripcion ||
+        !Number.isSafeInteger(monto) ||
+        monto <= 0 ||
+        monto > 999999999999
+    ) {
+        mostrarMensaje(
+            "Ingresa una descripción y un monto válido.",
+            true
+        );
+
+        return;
+    }
+
+    const registro = {
+        user_id: uid,
+        tipo: $("movimiento-tipo").value,
+        descripcion: descripcion,
+        monto: monto,
+        fecha: $("movimiento-fecha").value,
+        estado: $("movimiento-estado").value,
+        categoria_id:
+            $("movimiento-categoria").value || null,
+        cuenta_id:
+            $("movimiento-cuenta").value || null,
+        fecha_vencimiento:
+            $("movimiento-vencimiento").value || null,
+        observaciones:
+            $("movimiento-observaciones").value.trim() || null
+    };
+
+    if (!registro.fecha) {
+        mostrarMensaje("Selecciona una fecha.", true);
+        return;
+    }
+
+    bloquearOperacion(true);
+    mostrarMensaje("Guardando movimiento...");
+
+    try {
+        let resultado;
+
+        if (id) {
+            resultado = await supabase
+                .from("movimientos")
+                .update(registro)
+                .eq("id", id)
+                .eq("user_id", uid)
+                .select("id")
+                .single();
+
+        } else {
+            resultado = await supabase
+                .from("movimientos")
+                .insert(registro)
+                .select("id")
+                .single();
+        }
+
+        if (version !== versionSesion) return;
+
+        if (resultado.error || !resultado.data) {
+            throw resultado.error ||
+                new Error("Registro no confirmado");
+        }
+
+        const mesRegistro = registro.fecha.slice(0, 7);
+
+        periodo.value = mesRegistro;
+        filtroPeriodo.value = mesRegistro;
+
+        $("filtro-tipo").value = "";
+        $("filtro-estado").value = "";
+        $("filtro-busqueda").value = "";
+
+        cerrarFormulario();
+
+        await cargarMovimientos();
+
+        if (version !== versionSesion) return;
+
+        alert(
+            id
+                ? "Movimiento actualizado correctamente."
+                : "Movimiento guardado correctamente."
+        );
+
+    } catch {
+        if (version !== versionSesion) return;
+
+        mostrarMensaje(
+            "No se pudo confirmar el guardado. " +
+            "Revisa el listado antes de volver a intentar.",
+            true
+        );
+
+    } finally {
+        bloquearOperacion(false);
+
+        if (!usuarioActual) {
+            nuevoMovimiento.disabled = true;
+            guardarMovimiento.disabled = true;
+        }
+    }
+});
+
+// =========================================
+// ELIMINAR MOVIMIENTOS
+// =========================================
+
+async function eliminarMovimiento(movimiento) {
+    if (!usuarioActual || operacionEnCurso) return;
+
+    const confirmar = confirm(
+        `¿Eliminar "${movimiento.descripcion}" ` +
+        `por ${moneda(movimiento.monto)}?\n\n` +
+        "Esta acción no se puede deshacer."
+    );
+
+    if (!confirmar) return;
+
+    const version = versionSesion;
+    const uid = usuarioActual.id;
+
+    bloquearOperacion(true);
+
+    try {
+        const { data, error } = await supabase
+            .from("movimientos")
+            .delete()
+            .eq("id", movimiento.id)
+            .eq("user_id", uid)
+            .select("id")
+            .single();
+
+        if (version !== versionSesion) return;
+
+        if (error || !data) {
+            throw error ||
+                new Error("Eliminación no confirmada");
+        }
+
+        if ($("movimiento-id").value === movimiento.id) {
+            cerrarFormulario();
+        }
+
+        await cargarMovimientos();
+
+        if (version !== versionSesion) return;
+
+        alert("Movimiento eliminado correctamente.");
+
+    } catch {
+        if (version !== versionSesion) return;
+
+        alert(
+            "No se pudo confirmar la eliminación. " +
+            "Actualiza el listado."
+        );
+
+    } finally {
+        bloquearOperacion(false);
+
+        if (!usuarioActual) {
+            nuevoMovimiento.disabled = true;
+            guardarMovimiento.disabled = true;
+        }
+    }
+}
+
+// =========================================
+// FILTROS
+// =========================================
+
+function cambiarPeriodo(valor) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(valor)) {
+        return;
+    }
+
+    periodo.value = valor;
+    filtroPeriodo.value = valor;
+
+    cargarMovimientos();
+}
+
+periodo.addEventListener("change", () => {
+    cambiarPeriodo(periodo.value);
+});
+
+filtroPeriodo.addEventListener("change", () => {
+    cambiarPeriodo(filtroPeriodo.value);
+});
+
+$("filtro-tipo").addEventListener(
+    "change",
+    renderizarMovimientos
+);
+
+$("filtro-estado").addEventListener(
+    "change",
+    renderizarMovimientos
+);
+
+$("filtro-busqueda").addEventListener(
+    "input",
+    renderizarMovimientos
+);
+
+// =========================================
+// LISTADO DE MOVIMIENTOS
+// =========================================
+
+function renderizarMovimientos() {
+    if (periodoCargado !== periodo.value) return;
+
+    const contenedor = $("lista-movimientos");
+
+    const tipo = $("filtro-tipo").value;
+    const estado = $("filtro-estado").value;
+
+    const busqueda = $("filtro-busqueda")
+        .value.trim().toLowerCase();
+
+    const filtrados = movimientos.filter(m => {
+        return (
+            (!tipo || m.tipo === tipo) &&
+            (!estado || m.estado === estado) &&
+            (
+                !busqueda ||
+                m.descripcion.toLowerCase().includes(busqueda)
+            )
+        );
+    });
+
+    $("cantidad-movimientos").textContent =
+        `${filtrados.length} movimiento(s) encontrado(s).`;
+
+    contenedor.replaceChildren();
+
+    if (!filtrados.length) {
+        contenedor.append(
+            elemento(
+                "div",
+                "No hay movimientos para los filtros seleccionados.",
+                "empty-state"
+            )
+        );
+
+        return;
+    }
+
+    const tabla = elemento(
+        "table",
+        undefined,
+        "movement-table"
+    );
+
+    const encabezado = document.createElement("thead");
+    const filaEncabezado = document.createElement("tr");
+
+    [
+        "Fecha",
+        "Descripción",
+        "Tipo",
+        "Monto",
+        "Estado",
+        "Acciones"
+    ].forEach(texto => {
+        const celda = elemento("th", texto);
+        celda.scope = "col";
+        filaEncabezado.append(celda);
+    });
+
+    encabezado.append(filaEncabezado);
+    tabla.append(encabezado);
+
+    const cuerpo = document.createElement("tbody");
+
+    filtrados.forEach(m => {
+        const fila = document.createElement("tr");
+
+        fila.append(
+            elemento("td", fechaVisible(m.fecha)),
+            elemento("td", m.descripcion),
+            elemento(
+                "td",
+                m.tipo === "ingreso" ? "Ingreso" : "Gasto"
+            )
+        );
+
+        const claseMonto = m.tipo === "ingreso"
+            ? "amount-income"
+            : "amount-expense";
+
+        fila.append(
+            elemento(
+                "td",
+                moneda(m.monto),
+                claseMonto
+            )
+        );
+
+        const celdaEstado = document.createElement("td");
+
+        const etiqueta = elemento(
+            "span",
+            m.estado === "confirmado"
+                ? "Confirmado"
+                : "Proyectado",
+            `status-badge status-${m.estado}`
+        );
+
+        celdaEstado.append(etiqueta);
+        fila.append(celdaEstado);
+
+        const celdaAcciones = document.createElement("td");
+
+        const acciones = elemento(
+            "div",
+            undefined,
+            "movement-actions"
+        );
+
+        const editar = elemento(
+            "button",
+            "Editar",
+            "button-edit"
+        );
+
+        editar.type = "button";
+        editar.disabled = operacionEnCurso;
+
+        editar.addEventListener("click", () => {
+            abrirFormulario(m);
+        });
+
+        const eliminar = elemento(
+            "button",
+            "Eliminar",
+            "button-delete"
+        );
+
+        eliminar.type = "button";
+        eliminar.disabled = operacionEnCurso;
+
+        eliminar.addEventListener("click", () => {
+            eliminarMovimiento(m);
+        });
+
+        acciones.append(editar, eliminar);
+        celdaAcciones.append(acciones);
+        fila.append(celdaAcciones);
+
+        cuerpo.append(fila);
+    });
+
+    tabla.append(cuerpo);
+    contenedor.append(tabla);
+}
+
+// =========================================
+// RESUMEN FINANCIERO
+// =========================================
+
+function limpiarIndicadores() {
+    [
+        "balance-disponible",
+        "ingresos-confirmados",
+        "ingresos-proyectados",
+        "gastos-realizados",
+        "gastos-pendientes",
+        "saldo-proyectado",
+        "deuda-total",
+        "ahorros-totales"
+    ].forEach(id => {
+        $(id).textContent = "—";
+    });
+}
+
+function calcularTotales() {
+    let ingresosConfirmados = 0;
+    let ingresosProyectados = 0;
+    let gastosRealizados = 0;
+    let gastosPendientes = 0;
+
+    movimientos.forEach(m => {
+        const monto = Number(m.monto);
+
+        if (m.tipo === "ingreso") {
+            if (m.estado === "confirmado") {
+                ingresosConfirmados += monto;
+            } else {
+                ingresosProyectados += monto;
+            }
+        }
+
+        if (m.tipo === "gasto") {
+            if (m.estado === "confirmado") {
+                gastosRealizados += monto;
+            } else {
+                gastosPendientes += monto;
+            }
+        }
+    });
+
+    return {
+        ingresosConfirmados,
+        ingresosProyectados,
+        gastosRealizados,
+        gastosPendientes
+    };
+}
+
+function actualizarResumen() {
+    const t = calcularTotales();
+
+    const balance =
+        t.ingresosConfirmados -
+        t.gastosRealizados;
+
+    const proyectado =
+        balance +
+        t.ingresosProyectados -
+        t.gastosPendientes;
+
+    $("balance-disponible")
+        .previousElementSibling.textContent =
+        "Balance del período";
+
+    $("balance-disponible").textContent =
+        moneda(balance);
+
+    $("ingresos-confirmados").textContent =
+        moneda(t.ingresosConfirmados);
+
+    $("ingresos-proyectados").textContent =
+        moneda(t.ingresosProyectados);
+
+    $("gastos-realizados").textContent =
+        moneda(t.gastosRealizados);
+
+    $("gastos-pendientes").textContent =
+        moneda(t.gastosPendientes);
+
+    $("saldo-proyectado").textContent =
+        moneda(proyectado);
+
+    // Estos módulos se conectarán posteriormente.
+
+    $("deuda-total").textContent = "—";
+    $("ahorros-totales").textContent = "—";
+}
+
+// =========================================
+// ULTIMOS MOVIMIENTOS
+// =========================================
+
+function renderizarUltimosMovimientos() {
+    const contenedor = $("ultimos-movimientos");
+
+    contenedor.replaceChildren();
+
+    if (!movimientos.length) {
+        contenedor.append(
+            elemento(
+                "p",
+                "No hay movimientos registrados en este período.",
+                "muted"
+            )
+        );
+
+        return;
+    }
+
+    const lista = document.createElement("ul");
+
+    movimientos.slice(0, 5).forEach(m => {
+        const item = elemento(
+            "li",
+            `${fechaVisible(m.fecha)} · ` +
+            `${m.descripcion} · ` +
+            `${moneda(m.monto)} · ${m.estado}`
+        );
+
+        item.style.marginBottom = "10px";
+
+        lista.append(item);
+    });
+
+    contenedor.append(lista);
+}
+
+// =========================================
+// VENCIMIENTOS DEL PERIODO
+// =========================================
+
+function renderizarVencimientos() {
+    const contenedor = $("proximos-vencimientos");
+
+    contenedor.replaceChildren();
+
+    const pendientes = movimientos
+        .filter(m =>
+            m.tipo === "gasto" &&
+            m.estado === "proyectado" &&
+            m.fecha_vencimiento
+        )
+        .sort((a, b) =>
+            a.fecha_vencimiento.localeCompare(
+                b.fecha_vencimiento
+            )
+        );
+
+    contenedor.append(
+        elemento(
+            "p",
+            "Vencimientos de los movimientos del período seleccionado.",
+            "muted"
+        )
+    );
+
+    if (!pendientes.length) {
+        contenedor.append(
+            elemento(
+                "p",
+                "No hay vencimientos pendientes.",
+                "muted"
+            )
+        );
+
+        return;
+    }
+
+    const lista = document.createElement("ul");
+
+    pendientes.slice(0, 10).forEach(m => {
+        const vencido =
+            m.fecha_vencimiento < fechaChile();
+
+        const item = elemento(
+            "li",
+            `${fechaVisible(m.fecha_vencimiento)} · ` +
+            `${m.descripcion} · ` +
+            `${moneda(m.monto)}` +
+            (vencido ? " · Vencido" : "")
+        );
+
+        item.style.marginBottom = "10px";
+
+        if (vencido) {
+            item.style.color = "var(--expense)";
+        }
+
+        lista.append(item);
+    });
+
+    contenedor.append(lista);
+}
+
+// =========================================
+// GRAFICO FINANCIERO
+// =========================================
+
+function renderizarGrafico() {
+    const contenedor = $("grafico-financiero");
+
+    contenedor.replaceChildren();
+
+    const t = calcularTotales();
+
+    const datos = [
+        {
+            nombre: "Ingresos confirmados",
+            monto: t.ingresosConfirmados,
+            color: "#16a34a"
+        },
+        {
+            nombre: "Ingresos proyectados",
+            monto: t.ingresosProyectados,
+            color: "#2563eb"
+        },
+        {
+            nombre: "Gastos realizados",
+            monto: t.gastosRealizados,
+            color: "#dc2626"
+        },
+        {
+            nombre: "Gastos pendientes",
+            monto: t.gastosPendientes,
+            color: "#d97706"
+        }
+    ];
+
+    const maximo = Math.max(
+        1,
+        ...datos.map(d => d.monto)
+    );
+
+    datos.forEach(dato => {
+        const bloque = document.createElement("div");
+
+        bloque.style.marginBottom = "18px";
+
+        const texto = elemento(
+            "p",
+            `${dato.nombre}: ${moneda(dato.monto)}`
+        );
+
+        texto.style.fontSize = "14px";
+        texto.style.marginBottom = "6px";
+
+        const fondo = document.createElement("div");
+
+        fondo.style.height = "18px";
+        fondo.style.background = "#e2e8f0";
+        fondo.style.borderRadius = "8px";
+        fondo.style.overflow = "hidden";
+
+        const barra = document.createElement("div");
+
+        barra.style.height = "100%";
+        barra.style.width =
+            `${dato.monto / maximo * 100}%`;
+
+        barra.style.background = dato.color;
+        barra.style.borderRadius = "8px";
+
+        fondo.append(barra);
+        bloque.append(texto, fondo);
+        contenedor.append(bloque);
+    });
+}
+
+// =========================================
+// ACTUALIZACION AL VOLVER A LA APLICACION
+// =========================================
+
+document.addEventListener("visibilitychange", () => {
+    if (
+        !document.hidden &&
+        usuarioActual &&
+        !operacionEnCurso
+    ) {
+        cargarMovimientos();
+    }
+});
+
+// =========================================
+// FIN DEL ARCHIVO
+// MIS FINANZAS PERSONALES
+// VERSION 0.8.0
+// =========================================
