@@ -11,7 +11,10 @@
 
 <body>
 
-    <!-- PANTALLA DE INICIO DE SESIÓN -->
+    <!-- MIS FINANZAS PERSONALES -->
+    <!-- Version 0.8.0 -->
+
+    <!-- INICIO DE SESION -->
 
     <section id="login-screen" class="login-screen">
         <div class="login-card">
@@ -46,30 +49,31 @@
                 </button>
 
                 <p id="login-message" role="status">
-                    Aplicación en configuración.
+                    Verificando sesión...
                 </p>
 
             </form>
 
             <footer>
-                Acceso privado · Versión en desarrollo
+                Acceso privado · Versión 0.8.0
             </footer>
 
         </div>
     </section>
 
-    <!-- APLICACIÓN PRINCIPAL -->
+    <!-- APLICACION PRINCIPAL -->
 
     <section id="app-screen" hidden>
 
         <header class="header">
             <h1>Mis Finanzas Personales</h1>
+
             <button id="logout-button" type="button">
                 Cerrar sesión
             </button>
         </header>
 
-        <!-- MENÚ DE NAVEGACIÓN -->
+        <!-- MENU DE NAVEGACION -->
 
         <nav class="navigation">
 
@@ -95,7 +99,7 @@
                 <h2>Resumen financiero</h2>
 
                 <div class="period-selector">
-                    <label for="periodo">Periodo</label>
+                    <label for="periodo">Período financiero</label>
                     <input type="month" id="periodo">
                 </div>
 
@@ -145,6 +149,7 @@
 
                 <section class="panel">
                     <h2>Ingresos y gastos</h2>
+
                     <div id="grafico-financiero">
                         Gráfico pendiente de conexión.
                     </div>
@@ -152,6 +157,7 @@
 
                 <section class="panel">
                     <h2>Próximos vencimientos</h2>
+
                     <div id="proximos-vencimientos">
                         Información pendiente de conexión.
                     </div>
@@ -159,6 +165,7 @@
 
                 <section class="panel">
                     <h2>Últimos movimientos</h2>
+
                     <div id="ultimos-movimientos">
                         Información pendiente de conexión.
                     </div>
@@ -166,64 +173,447 @@
 
             </section>
 
-            <!-- MÓDULOS FINANCIEROS -->
+            <!-- MODULO DE MOVIMIENTOS -->
 
             <section id="movimientos" class="page" hidden>
+
                 <h2>Ingresos y gastos</h2>
-                <div id="lista-movimientos"></div>
+
+                <div class="module-toolbar">
+
+                    <button
+                        type="button"
+                        id="nuevo-movimiento"
+                        disabled
+                    >
+                        + Nuevo movimiento
+                    </button>
+
+                </div>
+
+                <!-- FORMULARIO -->
+
+                <section
+                    id="panel-formulario-movimiento"
+                    class="panel"
+                    hidden
+                >
+
+                    <h2 id="titulo-formulario-movimiento">
+                        Registrar movimiento
+                    </h2>
+
+                    <form id="form-movimiento">
+
+                        <input
+                            type="hidden"
+                            id="movimiento-id"
+                        >
+
+                        <div class="form-grid">
+
+                            <div class="form-field">
+
+                                <label for="movimiento-tipo">
+                                    Tipo de movimiento
+                                </label>
+
+                                <select
+                                    id="movimiento-tipo"
+                                    required
+                                >
+                                    <option value="ingreso">
+                                        Ingreso
+                                    </option>
+
+                                    <option value="gasto">
+                                        Gasto
+                                    </option>
+                                </select>
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="movimiento-estado">
+                                    Estado
+                                </label>
+
+                                <select
+                                    id="movimiento-estado"
+                                    required
+                                >
+                                    <option value="proyectado">
+                                        Proyectado / Pendiente
+                                    </option>
+
+                                    <option value="confirmado">
+                                        Confirmado / Realizado
+                                    </option>
+                                </select>
+
+                            </div>
+
+                            <div class="form-field full-width">
+
+                                <label for="movimiento-descripcion">
+                                    Descripción
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="movimiento-descripcion"
+                                    placeholder="Ejemplo: Sueldo mensual"
+                                    maxlength="200"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="movimiento-monto">
+                                    Monto en pesos chilenos
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="movimiento-monto"
+                                    placeholder="0"
+                                    min="1"
+                                    max="999999999999"
+                                    step="1"
+                                    inputmode="numeric"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="movimiento-fecha">
+                                    Fecha del movimiento
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="movimiento-fecha"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="movimiento-categoria">
+                                    Categoría
+                                </label>
+
+                                <select id="movimiento-categoria">
+
+                                    <option value="">
+                                        Sin categoría
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="movimiento-cuenta">
+                                    Cuenta financiera
+                                </label>
+
+                                <select id="movimiento-cuenta">
+
+                                    <option value="">
+                                        Sin cuenta asignada
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="movimiento-vencimiento">
+                                    Fecha de vencimiento
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="movimiento-vencimiento"
+                                >
+
+                            </div>
+
+                            <div class="form-field full-width">
+
+                                <label for="movimiento-observaciones">
+                                    Observaciones
+                                </label>
+
+                                <textarea
+                                    id="movimiento-observaciones"
+                                    rows="3"
+                                    maxlength="1000"
+                                    placeholder="Información adicional opcional"
+                                ></textarea>
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-actions">
+
+                            <button
+                                type="submit"
+                                id="guardar-movimiento"
+                                disabled
+                            >
+                                Guardar movimiento
+                            </button>
+
+                            <button
+                                type="button"
+                                id="cancelar-movimiento"
+                                class="button-secondary"
+                            >
+                                Cancelar
+                            </button>
+
+                        </div>
+
+                        <p
+                            id="mensaje-movimiento"
+                            role="status"
+                            aria-live="polite"
+                        ></p>
+
+                    </form>
+
+                </section>
+
+                <!-- FILTROS -->
+
+                <section class="panel">
+
+                    <h2>Filtrar movimientos</h2>
+
+                    <div class="filter-grid">
+
+                        <div>
+
+                            <label for="filtro-periodo">
+                                Período
+                            </label>
+
+                            <input
+                                type="month"
+                                id="filtro-periodo"
+                            >
+
+                        </div>
+
+                        <div>
+
+                            <label for="filtro-tipo">
+                                Tipo
+                            </label>
+
+                            <select id="filtro-tipo">
+
+                                <option value="">
+                                    Todos
+                                </option>
+
+                                <option value="ingreso">
+                                    Ingresos
+                                </option>
+
+                                <option value="gasto">
+                                    Gastos
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div>
+
+                            <label for="filtro-estado">
+                                Estado
+                            </label>
+
+                            <select id="filtro-estado">
+
+                                <option value="">
+                                    Todos
+                                </option>
+
+                                <option value="confirmado">
+                                    Confirmados
+                                </option>
+
+                                <option value="proyectado">
+                                    Proyectados
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div>
+
+                            <label for="filtro-busqueda">
+                                Buscar
+                            </label>
+
+                            <input
+                                type="search"
+                                id="filtro-busqueda"
+                                placeholder="Buscar descripción"
+                            >
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- LISTADO DE MOVIMIENTOS -->
+
+                <section class="panel">
+
+                    <h2>Movimientos registrados</h2>
+
+                    <p
+                        id="cantidad-movimientos"
+                        class="muted"
+                    >
+                        Pendiente de conexión.
+                    </p>
+
+                    <div
+                        id="lista-movimientos"
+                        aria-live="polite"
+                    >
+                        Módulo en configuración.
+                    </div>
+
+                </section>
+
             </section>
+
+            <!-- CUENTAS FINANCIERAS -->
 
             <section id="cuentas" class="page" hidden>
+
                 <h2>Cuentas financieras</h2>
+
                 <div id="lista-cuentas"></div>
+
             </section>
+
+            <!-- TARJETAS -->
 
             <section id="tarjetas" class="page" hidden>
+
                 <h2>Tarjetas y líneas de crédito</h2>
+
                 <div id="lista-tarjetas"></div>
+
             </section>
+
+            <!-- DEUDAS -->
 
             <section id="deudas" class="page" hidden>
+
                 <h2>Deudas y cuotas</h2>
+
                 <div id="lista-deudas"></div>
+
             </section>
+
+            <!-- CALENDARIO -->
 
             <section id="calendario" class="page" hidden>
+
                 <h2>Calendario de vencimientos</h2>
+
                 <div id="calendario-financiero"></div>
+
             </section>
+
+            <!-- PROYECCIONES -->
 
             <section id="proyecciones" class="page" hidden>
+
                 <h2>Proyecciones financieras</h2>
+
                 <div id="proyecciones-financieras"></div>
+
             </section>
+
+            <!-- AHORROS -->
 
             <section id="ahorros" class="page" hidden>
+
                 <h2>Ahorros y metas financieras</h2>
+
                 <div id="metas-ahorro"></div>
+
             </section>
 
+            <!-- REPORTES -->
+
             <section id="reportes" class="page" hidden>
+
                 <h2>Reportes y respaldos</h2>
+
                 <button id="exportar-excel" disabled>
                     Exportar a Excel
                 </button>
+
                 <button id="crear-respaldo" disabled>
                     Crear respaldo
                 </button>
+
             </section>
 
+            <!-- CONFIGURACION -->
+
             <section id="configuracion" class="page" hidden>
+
                 <h2>Configuración</h2>
-                <p>Moneda: Peso chileno (CLP)</p>
-                <p>Zona horaria: America/Santiago</p>
-                <p>Versión objetivo: 1.0</p>
+
+                <section class="panel">
+
+                    <h3>Información de la aplicación</h3>
+
+                    <p>Moneda: Peso chileno (CLP)</p>
+
+                    <p>Zona horaria: America/Santiago</p>
+
+                    <p>Versión en desarrollo: 0.8.0</p>
+
+                    <p>Versión objetivo: 1.0.0</p>
+
+                    <p>Almacenamiento: Supabase</p>
+
+                    <p>Alojamiento: GitHub Pages</p>
+
+                </section>
+
             </section>
 
         </main>
 
         <footer class="app-footer">
-            Mis Finanzas Personales · Chile
+
+            Mis Finanzas Personales · Chile · V0.8.0
+
         </footer>
 
     </section>
