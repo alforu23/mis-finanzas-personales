@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="es-CL">
 <head>
@@ -12,7 +13,7 @@
 <body>
 
     <!-- MIS FINANZAS PERSONALES -->
-    <!-- Version 0.8.0 -->
+    <!-- Version 0.9.0 - Interfaz de cuentas -->
 
     <!-- INICIO DE SESION -->
 
@@ -27,6 +28,7 @@
             <form id="login-form">
 
                 <label for="email">Correo electrónico</label>
+
                 <input
                     type="email"
                     id="email"
@@ -36,6 +38,7 @@
                 >
 
                 <label for="password">Contraseña</label>
+
                 <input
                     type="password"
                     id="password"
@@ -55,7 +58,7 @@
             </form>
 
             <footer>
-                Acceso privado · Versión 0.8.0
+                Acceso privado · Versión 0.9.0 en desarrollo
             </footer>
 
         </div>
@@ -191,7 +194,7 @@
 
                 </div>
 
-                <!-- FORMULARIO -->
+                <!-- FORMULARIO DE MOVIMIENTOS -->
 
                 <section
                     id="panel-formulario-movimiento"
@@ -218,10 +221,8 @@
                                     Tipo de movimiento
                                 </label>
 
-                                <select
-                                    id="movimiento-tipo"
-                                    required
-                                >
+                                <select id="movimiento-tipo" required>
+
                                     <option value="ingreso">
                                         Ingreso
                                     </option>
@@ -229,6 +230,7 @@
                                     <option value="gasto">
                                         Gasto
                                     </option>
+
                                 </select>
 
                             </div>
@@ -239,10 +241,8 @@
                                     Estado
                                 </label>
 
-                                <select
-                                    id="movimiento-estado"
-                                    required
-                                >
+                                <select id="movimiento-estado" required>
+
                                     <option value="proyectado">
                                         Proyectado / Pendiente
                                     </option>
@@ -250,6 +250,7 @@
                                     <option value="confirmado">
                                         Confirmado / Realizado
                                     </option>
+
                                 </select>
 
                             </div>
@@ -325,13 +326,24 @@
                                     Cuenta financiera
                                 </label>
 
-                                <select id="movimiento-cuenta">
+                                <select
+                                    id="movimiento-cuenta"
+                                    aria-describedby="ayuda-movimiento-cuenta"
+                                >
 
                                     <option value="">
                                         Sin cuenta asignada
                                     </option>
 
                                 </select>
+
+                                <p
+                                    id="ayuda-movimiento-cuenta"
+                                    class="muted"
+                                >
+                                    Obligatoria para movimientos confirmados.
+                                    Puedes crear una cuenta en el módulo Cuentas.
+                                </p>
 
                             </div>
 
@@ -395,7 +407,7 @@
 
                 </section>
 
-                <!-- FILTROS -->
+                <!-- FILTROS DE MOVIMIENTOS -->
 
                 <section class="panel">
 
@@ -424,17 +436,9 @@
 
                             <select id="filtro-tipo">
 
-                                <option value="">
-                                    Todos
-                                </option>
-
-                                <option value="ingreso">
-                                    Ingresos
-                                </option>
-
-                                <option value="gasto">
-                                    Gastos
-                                </option>
+                                <option value="">Todos</option>
+                                <option value="ingreso">Ingresos</option>
+                                <option value="gasto">Gastos</option>
 
                             </select>
 
@@ -448,9 +452,7 @@
 
                             <select id="filtro-estado">
 
-                                <option value="">
-                                    Todos
-                                </option>
+                                <option value="">Todos</option>
 
                                 <option value="confirmado">
                                     Confirmados
@@ -488,10 +490,7 @@
 
                     <h2>Movimientos registrados</h2>
 
-                    <p
-                        id="cantidad-movimientos"
-                        class="muted"
-                    >
+                    <p id="cantidad-movimientos" class="muted">
                         Pendiente de conexión.
                     </p>
 
@@ -506,13 +505,304 @@
 
             </section>
 
-            <!-- CUENTAS FINANCIERAS -->
+            <!-- MODULO DE CUENTAS FINANCIERAS -->
+            <!-- NUEVO EN VERSION 0.9.0 -->
 
             <section id="cuentas" class="page" hidden>
 
                 <h2>Cuentas financieras</h2>
 
-                <div id="lista-cuentas"></div>
+                <p class="muted">
+                    Administra tus cuentas bancarias,
+                    efectivo y cuentas de ahorro.
+                </p>
+
+                <div class="module-toolbar">
+
+                    <button
+                        type="button"
+                        id="nueva-cuenta"
+                        disabled
+                    >
+                        + Nueva cuenta
+                    </button>
+
+                </div>
+
+                <!-- RESUMEN DE CUENTAS -->
+
+                <div class="dashboard-grid cuentas-resumen">
+
+                    <article class="card balance">
+
+                        <h3>Saldo total de cuentas activas</h3>
+
+                        <p id="cuentas-saldo-total">—</p>
+
+                    </article>
+
+                    <article class="card income">
+
+                        <h3>Cuentas activas</h3>
+
+                        <p id="cuentas-total-activas">—</p>
+
+                    </article>
+
+                    <article class="card savings">
+
+                        <h3>Saldo en cuentas de ahorro</h3>
+
+                        <p id="cuentas-saldo-ahorros">—</p>
+
+                    </article>
+
+                    <article class="card projected">
+
+                        <h3>Cuentas inactivas</h3>
+
+                        <p id="cuentas-total-inactivas">—</p>
+
+                    </article>
+
+                </div>
+
+                <!-- FORMULARIO DE CUENTAS -->
+
+                <section
+                    id="panel-formulario-cuenta"
+                    class="panel"
+                    hidden
+                >
+
+                    <h2 id="titulo-formulario-cuenta">
+                        Registrar cuenta
+                    </h2>
+
+                    <form id="form-cuenta">
+
+                        <input
+                            type="hidden"
+                            id="cuenta-id"
+                        >
+
+                        <div class="form-grid">
+
+                            <div class="form-field full-width">
+
+                                <label for="cuenta-nombre">
+                                    Nombre de la cuenta
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="cuenta-nombre"
+                                    maxlength="100"
+                                    placeholder="Ejemplo: BancoEstado CuentaRUT"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="cuenta-tipo">
+                                    Tipo de cuenta
+                                </label>
+
+                                <select id="cuenta-tipo" required>
+
+                                    <option value="vista">
+                                        Cuenta vista / CuentaRUT
+                                    </option>
+
+                                    <option value="corriente">
+                                        Cuenta corriente
+                                    </option>
+
+                                    <option value="ahorro">
+                                        Cuenta de ahorro
+                                    </option>
+
+                                    <option value="efectivo">
+                                        Efectivo
+                                    </option>
+
+                                    <option value="otra">
+                                        Otra cuenta
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="cuenta-saldo-inicial">
+                                    Saldo inicial en CLP
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="cuenta-saldo-inicial"
+                                    value="0"
+                                    min="-999999999999"
+                                    max="999999999999"
+                                    step="1"
+                                    inputmode="decimal"
+                                    required
+                                >
+
+                                <p class="muted">
+                                    Saldo de partida, antes de sumar
+                                    los movimientos registrados.
+                                </p>
+
+                            </div>
+
+                            <div class="form-field">
+
+                                <label for="cuenta-activa">
+                                    Estado de la cuenta
+                                </label>
+
+                                <select id="cuenta-activa" required>
+
+                                    <option value="true">
+                                        Activa
+                                    </option>
+
+                                    <option value="false">
+                                        Inactiva
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-actions">
+
+                            <button
+                                type="submit"
+                                id="guardar-cuenta"
+                                disabled
+                            >
+                                Guardar cuenta
+                            </button>
+
+                            <button
+                                type="button"
+                                id="cancelar-cuenta"
+                                class="button-secondary"
+                            >
+                                Cancelar
+                            </button>
+
+                        </div>
+
+                        <p
+                            id="mensaje-cuenta"
+                            role="status"
+                            aria-live="polite"
+                        ></p>
+
+                    </form>
+
+                </section>
+
+                <!-- LISTADO DE CUENTAS -->
+
+                <section class="panel">
+
+                    <h2>Mis cuentas</h2>
+
+                    <p id="cantidad-cuentas" class="muted">
+                        Pendiente de conexión.
+                    </p>
+
+                    <div class="filter-grid">
+
+                        <div>
+
+                            <label for="filtro-cuentas-estado">
+                                Estado
+                            </label>
+
+                            <select id="filtro-cuentas-estado">
+
+                                <option value="todas">
+                                    Todas
+                                </option>
+
+                                <option value="activas">
+                                    Activas
+                                </option>
+
+                                <option value="inactivas">
+                                    Inactivas
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div>
+
+                            <label for="filtro-cuentas-busqueda">
+                                Buscar cuenta
+                            </label>
+
+                            <input
+                                type="search"
+                                id="filtro-cuentas-busqueda"
+                                placeholder="Nombre de la cuenta"
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <div
+                        id="lista-cuentas"
+                        aria-live="polite"
+                    >
+                        Módulo en configuración.
+                    </div>
+
+                </section>
+
+                <!-- INFORMACION DE SALDOS -->
+
+                <section class="panel">
+
+                    <h2>Información de cuentas</h2>
+
+                    <p class="muted">
+                        El saldo de cada cuenta se calculará
+                        considerando su saldo inicial, más los
+                        ingresos confirmados y menos los gastos
+                        realizados asociados a ella.
+                    </p>
+
+                    <p class="muted">
+                        Los movimientos proyectados no modificarán
+                        el saldo actual de la cuenta.
+                    </p>
+
+                    <p class="muted">
+                        Las cuentas inactivas conservarán su historial
+                        financiero.
+                    </p>
+
+                    <p class="muted">
+                        No ingreses contraseñas bancarias,
+                        números completos de tarjetas ni claves
+                        de seguridad.
+                    </p>
+
+                </section>
 
             </section>
 
@@ -596,7 +886,7 @@
 
                     <p>Zona horaria: America/Santiago</p>
 
-                    <p>Versión en desarrollo: 0.8.0</p>
+                    <p>Versión en desarrollo: 0.9.0</p>
 
                     <p>Versión objetivo: 1.0.0</p>
 
@@ -612,7 +902,7 @@
 
         <footer class="app-footer">
 
-            Mis Finanzas Personales · Chile · V0.8.0
+            Mis Finanzas Personales · Chile · V0.9.0 en desarrollo
 
         </footer>
 
