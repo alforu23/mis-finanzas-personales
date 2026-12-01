@@ -1666,3 +1666,26 @@ $("filtro-cuentas-busqueda").addEventListener(
     "input",
     aplicarFiltrosCuentas
 );
+
+
+function actualizarCuentas() {
+    const activas = cuentas.filter(cuenta => cuenta.activa === true);
+    const inactivas = cuentas.filter(cuenta => cuenta.activa === false);
+
+    const saldoTotal = activas.reduce(
+        (total, cuenta) => total + Number(cuenta.saldo_inicial || 0),
+        0
+    );
+
+    const saldoAhorros = activas
+        .filter(cuenta => cuenta.tipo === "ahorro")
+        .reduce(
+            (total, cuenta) => total + Number(cuenta.saldo_inicial || 0),
+            0
+        );
+
+    $("cuentas-saldo-total").textContent = moneda(saldoTotal);
+    $("cuentas-total-activas").textContent = activas.length;
+    $("cuentas-saldo-ahorros").textContent = moneda(saldoAhorros);
+    $("cuentas-total-inactivas").textContent = inactivas.length;
+}
