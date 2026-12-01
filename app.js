@@ -1307,3 +1307,362 @@ document.addEventListener("visibilitychange", () => {
 // MIS FINANZAS PERSONALES
 // VERSION 0.8.0
 // =========================================
+
+ // =========================================
+ // VERSION 0.9.0
+ // FECHA INICIAL DE CUENTAS FINANCIERAS
+ // =========================================
+
+function prepararFechaInicialCuenta() {
+    const formulario = document.getElementById("form-cuenta");
+    const campoSaldo = document.getElementById("cuenta-saldo-inicial");
+
+    if (!formulario || !campoSaldo) return;
+
+    if (document.getElementById("cuenta-fecha-inicial")) return;
+
+    const contenedor = document.createElement("div");
+    contenedor.className = "form-field";
+
+    const etiqueta = document.createElement("label");
+    etiqueta.htmlFor = "cuenta-fecha-inicial";
+    etiqueta.textContent = "Fecha del saldo inicial";
+
+    const campo = document.createElement("input");
+    campo.type = "date";
+    campo.id = "cuenta-fecha-inicial";
+    campo.required = true;
+    campo.value = fechaChile();
+
+    const ayuda = document.createElement("p");
+    ayuda.className = "muted";
+    ayuda.textContent =
+        "Los movimientos anteriores a esta fecha no se sumarán al saldo inicial.";
+
+    contenedor.append(etiqueta, campo, ayuda);
+
+    campoSaldo.closest(".form-field").after(contenedor);
+}
+
+prepararFechaInicialCuenta();
+
+ // =========================================
+ // VERSION 0.9.0
+ // GUARDAR CUENTAS FINANCIERAS
+ // =========================================
+
+const formCuenta = $("form-cuenta");
+
+formCuenta.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!usuarioActual || operacionEnCurso) return;
+
+    const id = $("cuenta-id").value;
+
+    const nombre = $("cuenta-nombre").value.trim();
+    const tipo = $("cuenta-tipo").value;
+    const saldo = Number($("cuenta-saldo-inicial").value);
+    const activa = $("cuenta-activa").value === "true";
+    const fechaInicial = $("cuenta-fecha-inicial").value;
+
+    if (
+        !nombre ||
+        !fechaInicial ||
+        !Number.isSafeInteger(saldo)
+    ) {
+        $("mensaje-cuenta").textContent =
+            "Revisa los datos ingresados.";
+        return;
+    }
+
+    const registro = {
+        user_id: usuarioActual.id,
+        nombre,
+        tipo,
+        saldo_inicial: saldo,
+        fecha_saldo_inicial: fechaInicial,
+        activa
+    };
+
+    $("guardar-cuenta").disabled = true;
+    $("mensaje-cuenta").textContent = "Guardando cuenta...";
+
+    try {
+        let resultado;
+
+        if (id) {
+            resultado = await supabase
+                .from("cuentas")
+                .update(registro)
+                .eq("id", id)
+                .eq("user_id", usuarioActual.id)
+                .select("id")
+                .single();
+        } else {
+            resultado = await supabase
+                .from("cuentas")
+                .insert(registro)
+                .select("id")
+                .single();
+        }
+
+        if (resultado.error) throw resultado.error;
+
+        
+        // El guardado ya fue confirmado por Supabase.
+        // Actualizar el listado sin repetir la operación.
+        try {
+            await cargarCuentasFinancieras();
+        } catch (errorActualizacion) {
+            console.error(
+                "Error al actualizar el listado:",
+                errorActualizacion
+            );
+        }
+
+        
+        // Cerrar y limpiar el formulario.
+        cerrarFormularioCuenta();
+
+        // Confirmar la operación.
+        alert(
+            id
+                ? "Cuenta actualizada correctamente."
+                : "Cuenta registrada correctamente."
+        );
+
+
+    } catch (error) {
+        console.error("Error al guardar cuenta:", error);
+
+        $("mensaje-cuenta").textContent =
+            "No se pudo guardar la cuenta.";
+
+    } finally {
+        $("guardar-cuenta").disabled = false;
+    }
+});
+
+ // =========================================
+ // VERSION 0.9.0
+ // FORMULARIO DE CUENTAS FINANCIERAS
+ // =========================================
+
+const nuevaCuenta = $("nueva-cuenta");
+const panelCuenta = $("panel-formulario-cuenta");
+const guardarCuenta = $("guardar-cuenta");
+const cancelarCuenta = $("cancelar-cuenta");
+
+function abrirFormularioCuenta(cuenta = null) {
+    if (!usuarioActual || operacionEnCurso) return;
+
+    formCuenta.reset();
+
+    $("cuenta-id").value = cuenta?.id || "";
+    $("cuenta-nombre").value = cuenta?.nombre || "";
+    $("cuenta-tipo").value = cuenta?.tipo || "vista";
+
+    $("cuenta-saldo-inicial").value =
+        cuenta?.saldo_inicial ?? 0;
+
+    $("cuenta-activa").value =
+        cuenta?.activa === false ? "false" : "true";
+
+    $("cuenta-fecha-inicial").value =
+        cuenta?.fecha_saldo_inicial || fechaChile();
+
+    $("titulo-formulario-cuenta").textContent =
+        cuenta ? "Editar cuenta" : "Registrar cuenta";
+
+    $("mensaje-cuenta").textContent = "";
+
+    panelCuenta.hidden = false;
+    guardarCuenta.disabled = false;
+
+    panelCuenta.scrollIntoView({
+        block: "start"
+    });
+}
+
+function cerrarFormularioCuenta() {
+    formCuenta.reset();
+    $("cuenta-id").value = "";
+    panelCuenta.hidden = true;
+    guardarCuenta.disabled = true;
+    $("mensaje-cuenta").textContent = "";
+}
+
+nuevaCuenta.addEventListener("click", () => {
+    abrirFormularioCuenta();
+});
+
+cancelarCuenta.addEventListener("click", () => {
+    if (!operacionEnCurso) {
+        cerrarFormularioCuenta();
+    }
+});
+
+// Habilitar el botón cuando exista una sesión activa.
+
+function habilitarModuloCuentas() {
+    nuevaCuenta.disabled =
+        !usuarioActual || operacionEnCurso;
+}
+
+const observadorCuentas = new MutationObserver(() => {
+    habilitarModuloCuentas();
+});
+
+observadorCuentas.observe(appScreen, {
+    attributes: true,
+    attributeFilter: ["hidden"]
+});
+
+habilitarModuloCuentas();
+
+ // =========================================
+ // VERSION 0.9.0
+ // CARGAR CUENTAS FINANCIERAS
+ // =========================================
+
+let consultaCuentasActual = 0;
+let movimientosParaSaldos = [];
+
+async function cargarCuentasFinancieras() {
+    if (!usuarioActual) return;
+
+    const consulta = ++consultaCuentasActual;
+    const version = versionSesion;
+    const uid = usuarioActual.id;
+
+    const listado = $("lista-cuentas");
+
+    listado.textContent = "Cargando cuentas...";
+
+    try {
+        const { data, error } = await supabase
+            .from("cuentas")
+            .select(
+                "id,nombre,entidad,tipo," +
+                "saldo_inicial,fecha_saldo_inicial,activa"
+            )
+            .eq("user_id", uid)
+            .order("nombre");
+
+        if (
+            consulta !== consultaCuentasActual ||
+            version !== versionSesion
+        ) return;
+
+        if (error) throw error;
+
+        cuentas = data || [];
+
+        actualizarCuentas();
+
+
+        aplicarFiltrosCuentas();
+
+
+
+    } catch (error) {
+        if (
+            consulta !== consultaCuentasActual ||
+            version !== versionSesion
+        ) return;
+
+        console.error("Error al cargar cuentas:", error);
+
+        listado.textContent =
+            "No se pudieron cargar las cuentas financieras.";
+    }
+}
+
+ // =========================================
+
+ // =========================================
+ // VERSION 0.9.0
+ // CONEXION Y FILTROS DE CUENTAS
+ // =========================================
+
+document.querySelector('[data-page="cuentas"]')
+    .addEventListener("click", async () => {
+        if (!usuarioActual || operacionEnCurso) return;
+
+        await cargarCuentasFinancieras();
+
+        aplicarFiltrosCuentas();
+    });
+
+function aplicarFiltrosCuentas() {
+    if (!usuarioActual) return;
+
+    const estado = $("filtro-cuentas-estado").value;
+
+    const busqueda = $("filtro-cuentas-busqueda")
+        .value.trim().toLocaleLowerCase("es-CL");
+
+    const filtradas = cuentas.filter(cuenta => {
+        const coincideEstado =
+            estado === "todas" ||
+            (estado === "activas" && cuenta.activa) ||
+            (estado === "inactivas" && !cuenta.activa);
+
+        const coincideNombre = cuenta.nombre
+            .toLocaleLowerCase("es-CL")
+            .includes(busqueda);
+
+        return coincideEstado && coincideNombre;
+    });
+
+    const listado = $("lista-cuentas");
+    listado.replaceChildren();
+
+    $("cantidad-cuentas").textContent =
+        `${filtradas.length} de ${cuentas.length} cuenta(s).`;
+
+    if (!filtradas.length) {
+        listado.append(
+            elemento(
+                "p",
+                "No hay cuentas que coincidan con los filtros.",
+                "muted"
+            )
+        );
+        return;
+    }
+
+    filtradas.forEach(cuenta => {
+        const tarjeta = elemento(
+            "article",
+            undefined,
+            "panel"
+        );
+
+        tarjeta.append(
+            elemento("h3", cuenta.nombre),
+            elemento("p", `Tipo: ${cuenta.tipo}`),
+            elemento(
+                "p",
+                `Saldo inicial: ${moneda(cuenta.saldo_inicial)}`
+            ),
+            elemento(
+                "p",
+                cuenta.activa ? "Activa" : "Inactiva"
+            )
+        );
+
+        listado.append(tarjeta);
+    });
+}
+
+$("filtro-cuentas-estado").addEventListener(
+    "change",
+    aplicarFiltrosCuentas
+);
+
+$("filtro-cuentas-busqueda").addEventListener(
+    "input",
+    aplicarFiltrosCuentas
+);
