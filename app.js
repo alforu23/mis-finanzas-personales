@@ -1667,8 +1667,7 @@ $("filtro-cuentas-busqueda").addEventListener(
     aplicarFiltrosCuentas
 );
 
-
-function actualizarCuentas() {
+function actualizarIndicadoresCuentas() {
     const activas = cuentas.filter(cuenta => cuenta.activa === true);
     const inactivas = cuentas.filter(cuenta => cuenta.activa === false);
 
