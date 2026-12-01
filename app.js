@@ -1563,7 +1563,7 @@ async function cargarCuentasFinancieras() {
 
 
         aplicarFiltrosCuentas();
-
+actualizarIndicadoresCuentas();
 
 
     } catch (error) {
