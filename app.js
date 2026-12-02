@@ -1663,7 +1663,23 @@ function aplicarFiltrosCuentas() {
                 "p",
                 `Saldo inicial: ${moneda(cuenta.saldo_inicial)}`
             ),
-            elemento(
+        
+elemento(
+    "p",
+    `Saldo actual: ${moneda(
+        Number(cuenta.saldo_inicial || 0) +
+        movimientosParaSaldos
+            .filter(m =>
+                m.cuenta_id === cuenta.id &&
+                m.fecha >= cuenta.fecha_saldo_inicial
+            )
+            .reduce((total, m) =>
+                total + (m.tipo === "ingreso"
+                    ? Number(m.monto)
+                    : -Number(m.monto)), 0)
+    )}`
+),
+    elemento(
                 "p",
                 cuenta.activa ? "Activa" : "Inactiva"
             )
