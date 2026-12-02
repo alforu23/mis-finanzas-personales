@@ -1687,8 +1687,31 @@ elemento(
 
    const botonEditar = elemento("button", "Editar cuenta");
 botonEditar.type = "button";
-botonEditar.addEventListener("click", () => {
-    alert("Editar cuenta: " + cuenta.nombre);
+botonEditar.addEventListener("click", async () => {
+    const nuevoNombre = prompt("Nombre de la cuenta:", cuenta.nombre);
+
+    if (nuevoNombre === null) return;
+
+    const nombre = nuevoNombre.trim();
+
+    if (!nombre) {
+        alert("El nombre no puede estar vacío.");
+        return;
+    }
+
+    const { error } = await supabase
+        .from("cuentas")
+        .update({ nombre })
+        .eq("id", cuenta.id)
+        .eq("user_id", usuarioActual.id);
+
+    if (error) {
+        alert("No se pudo actualizar la cuenta.");
+        return;
+    }
+
+    await cargarCuentasFinancieras();
+    alert("Cuenta actualizada correctamente.");
 });
 tarjeta.append(botonEditar);    
         listado.append(tarjeta);
