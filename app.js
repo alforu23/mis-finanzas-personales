@@ -1685,6 +1685,12 @@ elemento(
             )
         );
 
+   const botonEditar = elemento("button", "Editar cuenta");
+botonEditar.type = "button";
+botonEditar.addEventListener("click", () => {
+    alert("Editar cuenta: " + cuenta.nombre);
+});
+tarjeta.append(botonEditar);    
         listado.append(tarjeta);
     });
 }
