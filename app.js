@@ -1693,7 +1693,14 @@ botonEditar.addEventListener("click", async () => {
     if (nuevoNombre === null) return;
 
     const nombre = nuevoNombre.trim();
+const nuevaEntidad = prompt(
+    "Banco o entidad financiera:",
+    cuenta.entidad || ""
+);
 
+if (nuevaEntidad === null) return;
+
+const entidad = nuevaEntidad.trim();
     if (!nombre) {
         alert("El nombre no puede estar vacío.");
         return;
@@ -1701,7 +1708,7 @@ botonEditar.addEventListener("click", async () => {
 
     const { error } = await supabase
         .from("cuentas")
-        .update({ nombre })
+        .update({ nombre, entidad })
         .eq("id", cuenta.id)
         .eq("user_id", usuarioActual.id);
 
