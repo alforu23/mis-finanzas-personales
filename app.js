@@ -1559,6 +1559,22 @@ async function cargarCuentasFinancieras() {
 
         cuentas = data || [];
 
+const { data: movimientosCuenta, error: errorMovimientos } =
+    await supabase
+        .from("movimientos")
+        .select("cuenta_id,tipo,monto,estado,fecha")
+        .eq("user_id", uid)
+        .eq("estado", "confirmado");
+
+if (errorMovimientos) throw errorMovimientos;
+
+if (
+    consulta !== consultaCuentasActual ||
+    version !== versionSesion
+) return;
+
+movimientosParaSaldos = movimientosCuenta || [];
+
         actualizarCuentas();
 
 
