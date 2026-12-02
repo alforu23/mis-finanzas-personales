@@ -1667,19 +1667,41 @@ $("filtro-cuentas-busqueda").addEventListener(
     aplicarFiltrosCuentas
 );
 
+
 function actualizarIndicadoresCuentas() {
     const activas = cuentas.filter(cuenta => cuenta.activa === true);
     const inactivas = cuentas.filter(cuenta => cuenta.activa === false);
 
+    function calcularSaldo(cuenta) {
+        let saldo = Number(cuenta.saldo_inicial || 0);
+
+        movimientosParaSaldos.forEach(movimiento => {
+            if (
+                movimiento.cuenta_id !== cuenta.id ||
+                movimiento.fecha < cuenta.fecha_saldo_inicial
+            ) return;
+
+            const monto = Number(movimiento.monto || 0);
+
+            if (movimiento.tipo === "ingreso") {
+                saldo += monto;
+            } else if (movimiento.tipo === "gasto") {
+                saldo -= monto;
+            }
+        });
+
+        return saldo;
+    }
+
     const saldoTotal = activas.reduce(
-        (total, cuenta) => total + Number(cuenta.saldo_inicial || 0),
+        (total, cuenta) => total + calcularSaldo(cuenta),
         0
     );
 
     const saldoAhorros = activas
         .filter(cuenta => cuenta.tipo === "ahorro")
         .reduce(
-            (total, cuenta) => total + Number(cuenta.saldo_inicial || 0),
+            (total, cuenta) => total + calcularSaldo(cuenta),
             0
         );
 
@@ -1688,3 +1710,4 @@ function actualizarIndicadoresCuentas() {
     $("cuentas-saldo-ahorros").textContent = moneda(saldoAhorros);
     $("cuentas-total-inactivas").textContent = inactivas.length;
 }
+
