@@ -1701,6 +1701,29 @@ const nuevaEntidad = prompt(
 if (nuevaEntidad === null) return;
 
 const entidad = nuevaEntidad.trim();
+    
+const tiposPermitidos = [
+    "vista",
+    "corriente",
+    "ahorro",
+    "efectivo",
+    "otra"
+];
+
+const nuevoTipo = prompt(
+    "Tipo de cuenta (vista, corriente, ahorro, efectivo u otra):",
+    cuenta.tipo
+);
+
+if (nuevoTipo === null) return;
+
+const tipo = nuevoTipo.trim().toLowerCase();
+
+if (!tiposPermitidos.includes(tipo)) {
+    alert("Tipo de cuenta no válido.");
+    return;
+}
+
     if (!nombre) {
         alert("El nombre no puede estar vacío.");
         return;
@@ -1708,7 +1731,9 @@ const entidad = nuevaEntidad.trim();
 
     const { error } = await supabase
         .from("cuentas")
-        .update({ nombre, entidad })
+       
+.update({ nombre, entidad, tipo })
+
         .eq("id", cuenta.id)
         .eq("user_id", usuarioActual.id);
 
