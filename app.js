@@ -1685,67 +1685,78 @@ elemento(
             )
         );
 
-   const botonEditar = elemento("button", "Editar cuenta");
-botonEditar.type = "button";
-botonEditar.addEventListener("click", async () => {
-    const nuevoNombre = prompt("Nombre de la cuenta:", cuenta.nombre);
+        const botonEditar = elemento("button", "Editar cuenta");
+        botonEditar.type = "button";
+        botonEditar.addEventListener("click", async () => {
+            if (!usuarioActual || operacionEnCurso || botonEditar.disabled) return;
+            const uid = usuarioActual.id;
+            const version = versionSesion;
 
-    if (nuevoNombre === null) return;
+            const nuevoNombre = prompt("Nombre de la cuenta:", cuenta.nombre);
+            if (nuevoNombre === null) return;
+            const nombre = nuevoNombre.trim();
+            if (!nombre) {
+                alert("El nombre no puede estar vacío.");
+                return;
+            }
 
-    const nombre = nuevoNombre.trim();
-const nuevaEntidad = prompt(
-    "Banco o entidad financiera:",
-    cuenta.entidad || ""
-);
+            const nuevaEntidad = prompt(
+                "Banco o entidad financiera:",
+                cuenta.entidad || ""
+            );
+            if (nuevaEntidad === null) return;
+            const entidad = nuevaEntidad.trim();
 
-if (nuevaEntidad === null) return;
+            const tiposPermitidos = ["vista", "corriente", "ahorro", "efectivo", "otra"];
+            const nuevoTipo = prompt(
+                "Tipo de cuenta (vista, corriente, ahorro, efectivo u otra):",
+                cuenta.tipo
+            );
+            if (nuevoTipo === null) return;
+            const tipo = nuevoTipo.trim().toLowerCase();
+            if (!tiposPermitidos.includes(tipo)) {
+                alert("Tipo de cuenta no válido.");
+                return;
+            }
 
-const entidad = nuevaEntidad.trim();
-    
-const tiposPermitidos = [
-    "vista",
-    "corriente",
-    "ahorro",
-    "efectivo",
-    "otra"
-];
+            const nuevoSaldo = prompt(
+                "Saldo inicial en pesos chilenos (sin puntos ni comas). " +
+                "Cambiarlo recalcula el saldo actual, sin modificar los movimientos.",
+                String(cuenta.saldo_inicial ?? 0)
+            );
+            if (nuevoSaldo === null) return;
+            const saldoTexto = nuevoSaldo.trim();
+            const saldo_inicial = Number(saldoTexto);
+            if (!/^\d+$/.test(saldoTexto) || !Number.isSafeInteger(saldo_inicial)) {
+                alert("Ingresa un saldo inicial válido en pesos chilenos, desde 0.");
+                return;
+            }
 
-const nuevoTipo = prompt(
-    "Tipo de cuenta (vista, corriente, ahorro, efectivo u otra):",
-    cuenta.tipo
-);
+            botonEditar.disabled = true;
+            try {
+                const { data, error } = await supabase
+                    .from("cuentas")
+                    .update({ nombre, entidad, tipo, saldo_inicial })
+                    .eq("id", cuenta.id)
+                    .eq("user_id", uid)
+                    .select("id")
+                    .single();
 
-if (nuevoTipo === null) return;
+                if (version !== versionSesion) return;
+                if (error || data?.id !== cuenta.id) {
+                    alert("No se pudo actualizar la cuenta.");
+                    return;
+                }
 
-const tipo = nuevoTipo.trim().toLowerCase();
-
-if (!tiposPermitidos.includes(tipo)) {
-    alert("Tipo de cuenta no válido.");
-    return;
-}
-
-    if (!nombre) {
-        alert("El nombre no puede estar vacío.");
-        return;
-    }
-
-    const { error } = await supabase
-        .from("cuentas")
-       
-.update({ nombre, entidad, tipo })
-
-        .eq("id", cuenta.id)
-        .eq("user_id", usuarioActual.id);
-
-    if (error) {
-        alert("No se pudo actualizar la cuenta.");
-        return;
-    }
-
-    await cargarCuentasFinancieras();
-    alert("Cuenta actualizada correctamente.");
-});
-tarjeta.append(botonEditar);    
+                await cargarCuentasFinancieras();
+                if (version === versionSesion) alert("Cuenta actualizada correctamente.");
+            } catch {
+                if (version === versionSesion) alert("No se pudo confirmar la actualización de la cuenta.");
+            } finally {
+                botonEditar.disabled = false;
+            }
+        });
+        tarjeta.append(botonEditar);
         listado.append(tarjeta);
     });
 }
