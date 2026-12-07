@@ -867,3 +867,19 @@ th {
 }
 
 /* FIN DE ACTUALIZACION 0.9.0 */
+
+/* Finanzas 1.0: módulos de crédito, vencimientos y sueldo. */
+.mf-panel { margin-top: 1rem; }
+.mf-panel h3 { margin: 0 0 .65rem; }
+.mf-panel p { overflow-wrap: anywhere; }
+.mf-panel details { margin-top: .8rem; }
+.mf-panel summary { cursor: pointer; padding: .4rem 0; }
+.mf-panel progress { width: 100%; max-width: 28rem; }
+.mf-btn { margin: .25rem .3rem .25rem 0; min-height: 42px; }
+.mf-actions, .mf-row { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .7rem; }
+.mf-row { border-bottom: 1px solid #cbd5e14d; padding: .6rem 0; }
+.mf-row span { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
+.mf-month { max-width: 18rem; margin: 1rem 0; }
+.mf-month input { width: 100%; }
+.mf-kpi { font-weight: 700; }
+.mf-status:not(:empty) { margin-top: .65rem; }

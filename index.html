@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#123b35">
     <title>Mis Finanzas Personales</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=1.0.0">
 </head>
 
 <body>
@@ -58,7 +58,7 @@
             </form>
 
             <footer>
-                Acceso privado · Versión 0.9.7 en desarrollo
+                Acceso privado · Versión 1.0.0
             </footer>
 
         </div>
@@ -86,7 +86,7 @@
             <button data-page="tarjetas">💳 Tarjetas</button>
             <button data-page="deudas">📋 Deudas</button>
             <button data-page="calendario">📅 Calendario</button>
-            <button data-page="proyecciones">📈 Proyecciones</button>
+            <button data-page="proyecciones">📈 Horas extra y sueldo</button>
             <button data-page="ahorros">🐷 Ahorros</button>
             <button data-page="reportes">📊 Reportes</button>
             <button data-page="configuracion">⚙️ Configuración</button>
@@ -154,7 +154,7 @@
                     <h2>Ingresos y gastos</h2>
 
                     <div id="grafico-financiero">
-                        Gráfico pendiente de conexión.
+                        Cargando gráfico…
                     </div>
                 </section>
 
@@ -162,7 +162,7 @@
                     <h2>Próximos vencimientos</h2>
 
                     <div id="proximos-vencimientos">
-                        Información pendiente de conexión.
+                        Cargando información…
                     </div>
                 </section>
 
@@ -170,7 +170,7 @@
                     <h2>Últimos movimientos</h2>
 
                     <div id="ultimos-movimientos">
-                        Información pendiente de conexión.
+                        Cargando información…
                     </div>
                 </section>
 
@@ -840,7 +840,7 @@
 
             <section id="proyecciones" class="page" hidden>
 
-                <h2>Proyecciones financieras</h2>
+                <h2>Horas extra y simulador de sueldo</h2>
 
                 <div id="proyecciones-financieras"></div>
 
@@ -862,13 +862,7 @@
 
                 <h2>Reportes y respaldos</h2>
 
-                <button id="exportar-excel" disabled>
-                    Exportar a Excel
-                </button>
-
-                <button id="crear-respaldo" disabled>
-                    Crear respaldo
-                </button>
+                <div id="reportes-financieros"></div>
 
             </section>
 
@@ -886,9 +880,7 @@
 
                     <p>Zona horaria: America/Santiago</p>
 
-                    <p>Versión en desarrollo: 0.9.7</p>
-
-                    <p>Versión objetivo: 1.0.0</p>
+                    <p>Versión: 1.0.0</p>
 
                     <p>Almacenamiento: Supabase</p>
 
@@ -902,13 +894,13 @@
 
         <footer class="app-footer">
 
-            Mis Finanzas Personales · Chile · V0.9.7 en desarrollo
+            Mis Finanzas Personales · Chile · V1.0.0
 
         </footer>
 
     </section>
 
-    <script type="module" src="app.js?v=0.9.7"></script>
+    <script type="module" src="app.js?v=1.0.0"></script>
 
 </body>
 </html>

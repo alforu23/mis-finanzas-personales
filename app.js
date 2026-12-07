@@ -1,7 +1,8 @@
+import { instalarFinanzas } from './finanzas-v1.js?v=1.0.0';
 
 // =========================================
 // MIS FINANZAS PERSONALES
-// Version 0.8.0
+// Version 1.0.0
 // Autenticacion y movimientos financieros
 // =========================================
 
@@ -106,6 +107,8 @@ const nuevoMovimiento = $("nuevo-movimiento");
 const guardarMovimiento = $("guardar-movimiento");
 const cancelarMovimiento = $("cancelar-movimiento");
 
+const finanzas = instalarFinanzas({supabase, sesion: () => usuarioActual, hoy: fechaChile});
+
 periodo.value = fechaChile().slice(0, 7);
 filtroPeriodo.value = periodo.value;
 
@@ -117,6 +120,8 @@ function mostrarPagina(nombre) {
     document.querySelectorAll(".page").forEach(pagina => {
         pagina.hidden = pagina.id !== nombre;
     });
+
+    void finanzas.abrir(nombre);
 
     document.querySelectorAll("[data-page]").forEach(boton => {
         boton.classList.toggle(
@@ -144,6 +149,7 @@ document.querySelectorAll("[data-page]").forEach(boton => {
 // =========================================
 
 function limpiarDatosPrivados() {
+    finanzas.limpiar();
     consultaActual++;
     movimientos = [];
     categorias = [];
@@ -1102,10 +1108,7 @@ function actualizarResumen() {
     $("saldo-proyectado").textContent =
         moneda(proyectado);
 
-    // Estos módulos se conectarán posteriormente.
-
-    $("deuda-total").textContent = "—";
-    $("ahorros-totales").textContent = "—";
+    finanzas.indicadores();
 }
 
 // =========================================
